@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iron Triangle Trade-off Lab</title>
+<meta name="description" content="Move the sliders to see the trade-off between scope, budget, timeline, and quality on a project.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='50,8 94,88 6,88' fill='%236d28d9'/></svg>">
+<!--
+  Iron Triangle Trade-off Lab
+  One self-contained static page: HTML, CSS and JavaScript, no build step, no API key.
+
+  FUTURE IDEA: the consequence commentary is scripted (see COMMENTARY below).
+  It could become AI-written feedback at a later date.  That needs the API key
+  kept off this page, so a small backend or serverless function, plus running costs.
+-->
+<style>
+  :root {
+    --bg: #f6f6fb;
+    --card: #ffffff;
+    --text: #1b1b2f;
+    --muted: #5d5d75;
+    --line: #e3e3ee;
+    --track: #e9e9f2;
+    --scope: #6d28d9;
+    --budget: #0d9488;
+    --timeline: #ea580c;
+    --quality: #db2777;
+    --ok: #16a34a;
+    --caution: #d97706;
+    --warn: #dc2626;
+    --shadow: 0 1px 2px rgba(20, 20, 50, .06), 0 8px 24px rgba(20, 20, 50, .06);
+    --radius: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e0f1d;
+      --card: #171930;
+      --text: #ececf7;
+      --muted: #a3a3bd;
+      --line: #2a2c48;
+      --track: #2a2c48;
+      --scope: #a78bfa;
+      --budget: #2dd4bf;
+      --timeline: #fb923c;
+      --quality: #f472b6;
+      --ok: #4ade80;
+      --caution: #fbbf24;
+      --warn: #f87171;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; }
+
+  header.top {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px 20px; margin-bottom: 18px;
+  }
+  h1 { font-size: clamp(1.45rem, 4.5vw, 2.1rem); line-height: 1.15; margin: 0; letter-spacing: -.02em; }
+  h1 .accent {
+    background: linear-gradient(90deg, var(--scope), var(--quality) 45%, var(--timeline));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tagline { margin: 4px 0 0; color: var(--muted); font-size: .98rem; }
+
+  .seg {
+    display: inline-flex; background: var(--card); border: 1px solid var(--line);
+    border-radius: 999px; padding: 4px; box-shadow: var(--shadow);
+  }
+  .seg button {
+    font: inherit; font-weight: 600; border: 0; background: transparent; color: var(--muted);
+    padding: 8px 16px; border-radius: 999px; cursor: pointer; min-height: 40px;
+  }
+  .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 820px) { .grid { grid-template-columns: 1.05fr 1fr; } }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px;
+  }
+  .card h2 { font-size: 1rem; margin: 0 0 10px; letter-spacing: .01em; }
+
+  /* Shape */
+  .shape-card { display: flex; flex-direction: column; align-items: center; }
+  .shape-card svg { width: 100%; max-width: 420px; height: auto; overflow: visible; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; }
+  .ref { fill: none; stroke: var(--muted); stroke-opacity: .45; stroke-width: 1.2; stroke-dasharray: 4 5; }
+  .axis { stroke: var(--line); stroke-width: 1; }
+  .poly { stroke-width: 3; stroke-linejoin: round; fill-opacity: .9; }
+  .corner-label { font-size: 13px; font-weight: 700; fill: var(--text); }
+  .corner-value { font-size: 12px; font-weight: 600; fill: var(--muted); }
+  .q-centre-ring { stroke-width: 4; fill: var(--card); transition: stroke .3s; }
+  .q-centre-num { font-size: 26px; font-weight: 800; fill: var(--text); }
+  .q-centre-lab { font-size: 10px; font-weight: 700; letter-spacing: .08em; fill: var(--muted); }
+
+  .q-status {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 8px;
+    font-weight: 700; font-size: .92rem; padding: 6px 12px; border-radius: 999px;
+    background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok);
+  }
+  .q-status.caution { background: color-mix(in srgb, var(--caution) 16%, transparent); color: var(--caution); }
+  .q-status.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+  .q-status .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    15% { transform: translateX(-9px) rotate(-1.5deg); }
+    30% { transform: translateX(8px) rotate(1.2deg); }
+    45% { transform: translateX(-6px) rotate(-.8deg); }
+    60% { transform: translateX(4px); }
+    75% { transform: translateX(-2px); }
+  }
+  .shake { animation: shake .55s ease-in-out; }
+
+  /* Sliders */
+  .slider-row { padding: 12px 0; border-top: 1px solid var(--line); }
+  .slider-row:first-of-type { border-top: 0; padding-top: 2px; }
+  .slider-head { display: flex; align-items: center; gap: 10px; }
+  .swatch { width: 12px; height: 12px; border-radius: 4px; background: var(--c); flex: none; }
+  .slider-name { font-weight: 700; }
+  .slider-hold { color: var(--muted); font-size: .86rem; }
+  .slider-val { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2.2em; text-align: right; color: var(--c); font-size: 1.1rem; }
+  .lock {
+    font: inherit; font-size: .8rem; font-weight: 700; border: 1px solid var(--line); background: transparent;
+    color: var(--muted); border-radius: 999px; padding: 5px 10px; cursor: pointer; min-height: 34px;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .lock[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: var(--card); }
+  .lock svg { width: 13px; height: 13px; }
+
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 34px; margin: 6px 0 0;
+    background: transparent; cursor: pointer;
+  }
+  input[type=range]:disabled { cursor: not-allowed; opacity: .55; }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 10px; border-radius: 999px;
+    background: linear-gradient(90deg, var(--c) var(--p, 25%), var(--track) var(--p, 25%));
+  }
+  input[type=range]::-moz-range-track {
+    height: 10px; border-radius: 999px;
+    background: linear-gradient(90deg, var(--c) var(--p, 25%), var(--track) var(--p, 25%));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px; border-radius: 50%;
+    background: var(--card); border: 4px solid var(--c); box-shadow: 0 2px 6px rgba(0,0,0,.2);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--card); border: 4px solid var(--c); box-shadow: 0 2px 6px rgba(0,0,0,.2);
+  }
+  input[type=range]:focus-visible { outline: 2px solid var(--c); outline-offset: 4px; border-radius: 8px; }
+
+  .total { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; color: var(--muted); font-size: .88rem; }
+  .ghost {
+    font: inherit; font-weight: 600; font-size: .88rem; border: 1px solid var(--line); background: transparent;
+    color: var(--text); border-radius: 999px; padding: 6px 14px; cursor: pointer; min-height: 36px;
+  }
+
+  /* Commentary */
+  .commentary { margin-top: 16px; border-left: 6px solid var(--accent, var(--scope)); }
+  .commentary .label { font-size: .75rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .commentary h3 { margin: 4px 0 8px; font-size: 1.15rem; }
+  .commentary p { margin: 0 0 8px; }
+  .commentary p:last-child { margin-bottom: 0; }
+
+  /* Presets */
+  .section-title { font-size: 1.05rem; margin: 26px 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip {
+    font: inherit; font-weight: 700; border: 2px solid var(--line); background: var(--card); color: var(--text);
+    border-radius: 999px; padding: 9px 18px; cursor: pointer; min-height: 44px; box-shadow: var(--shadow);
+  }
+  .chip[aria-pressed="true"], .scenario[aria-pressed="true"] { border-color: var(--scope); outline: 3px solid color-mix(in srgb, var(--scope) 25%, transparent); }
+  .scenarios { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .scenario {
+    font: inherit; text-align: left; color: var(--text); background: var(--card); border: 2px solid var(--line);
+    border-radius: 14px; padding: 14px; cursor: pointer; box-shadow: var(--shadow);
+    transition: transform .15s ease;
+  }
+  .scenario:hover { transform: translateY(-2px); }
+  .scenario strong { display: block; margin-bottom: 4px; }
+  .scenario span { color: var(--muted); font-size: .9rem; }
+
+  details.about { margin-top: 26px; }
+  details.about summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; }
+  details.about p, details.about li { color: var(--muted); }
+  a { color: var(--scope); }
+  footer { margin-top: 28px; color: var(--muted); font-size: .85rem; }
+
+  button:focus-visible { outline: 3px solid var(--scope); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shake { animation: none; }
+    .scenario { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1><span class="accent">Iron Triangle</span> Trade-off Lab</h1>
+      <p class="tagline">You have 100 priority points.  Spend more on one line and the others get less.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Shape">
+      <button type="button" data-mode="triangle" aria-pressed="false">Triangle</button>
+      <button type="button" data-mode="square" aria-pressed="true">Square</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card shape-card" id="shapeCard" aria-label="Trade-off shape">
+      <svg id="shape" viewBox="-40 -30 400 380" role="img" aria-labelledby="shapeDesc">
+        <desc id="shapeDesc">A shape whose corners grow with each attribute's priority.</desc>
+        <defs>
+          <linearGradient id="polyFill" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="var(--scope)" stop-opacity=".55"/>
+            <stop offset=".5" stop-color="var(--quality)" stop-opacity=".4"/>
+            <stop offset="1" stop-color="var(--timeline)" stop-opacity=".5"/>
+          </linearGradient>
+        </defs>
+        <g id="axes"></g>
+        <polygon id="frame" class="frame"/>
+        <polygon id="ref" class="ref"/>
+        <polygon id="poly" class="poly" fill="url(#polyFill)" stroke="var(--scope)"/>
+        <g id="dots"></g>
+        <g id="labels"></g>
+        <g id="centre"></g>
+      </svg>
+      <div class="q-status" id="qStatus" aria-live="polite"><span class="dot"></span><span id="qStatusText"></span></div>
+    </section>
+
+    <section class="card" aria-label="Priority sliders">
+      <h2>Where the priority goes</h2>
+      <div id="sliders"></div>
+      <div class="total">
+        <span>Total: <strong>100</strong> points.  Lock a line to hold it fixed.</span>
+        <button type="button" class="ghost" id="reset">Reset</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card commentary" id="commentary" aria-live="polite">
+    <div class="label" id="cLabel">What this means</div>
+    <h3 id="cTitle"></h3>
+    <div id="cBody"></div>
+  </section>
+
+  <h2 class="section-title">Methods</h2>
+  <div class="chips" id="methods"></div>
+
+  <h2 class="section-title">Scenarios</h2>
+  <div class="scenarios" id="scenarios"></div>
+
+  <details class="about">
+    <summary>How to read it, and where the triangle comes from</summary>
+    <p><strong>The points are priority, not quantity.</strong>  Each slider shows how hard the stakeholders will hold that line when the project comes under pressure.  You only have 100 points, because a project where everything is the top priority has no priorities at all.</p>
+    <ul>
+      <li><strong>Lock</strong> a line to hold it fixed.  The unlocked lines share every change.</li>
+      <li><strong>Triangle mode</strong> has three sliders.  Quality sits in the middle as a score set by the weakest corner, so starving any one line pulls quality down.</li>
+      <li><strong>Square mode</strong> gives quality its own slider, with a floor.  Below the floor, the shortcuts become technical debt.</li>
+    </ul>
+    <p>Martin Barnes drew the first version in 1969, for a course on contract control, with cost, time, and quality at its corners (<a href="https://en.wikipedia.org/wiki/Project_management_triangle" rel="noopener">Wikipedia</a>).  Today most people draw scope, time, and cost, with quality in the middle.  The fourth edition of PMI's PMBOK Guide widened the idea to six competing constraints: scope, quality, schedule, budget, resources, and risk (<a href="https://pmhut.com/the-pmbok-and-the-competing-project-constraints" rel="noopener">PM Hut</a>).</p>
+    <p>Agile teams often draw the triangle upside down.  Waterfall fixes the scope and estimates the time and cost.  Agile fixes the time and cost, and lets the scope flex.</p>
+  </details>
+
+  <footer>Built by Marcus Andrews with Claude Code.  The commentary is scripted.</footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const TOTAL = 100;
+  const MIN = 5;                       // no line ever drops to zero priority
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const ATTRS = {
+    scope:    { name: "Scope",    hold: "Deliver everything asked for" },
+    budget:   { name: "Budget",   hold: "Stay within the money" },
+    timeline: { name: "Timeline", hold: "Hit the date" },
+    quality:  { name: "Quality",  hold: "Protect the standard" }
+  };
+
+  const MODES = {
+    triangle: { keys: ["scope", "budget", "timeline"], angles: [-90, 30, 150] },
+    square:   { keys: ["scope", "budget", "timeline", "quality"], angles: [-135, -45, 45, 135] }
+  };
+
+  // Quality thresholds.  Triangle: derived score 0-100.  Square: the Quality slider's points.
+  const FLOOR = {
+    triangle: { warn: 50, caution: 60 },
+    square:   { warn: 15, caution: 20 }
+  };
+
+  // Presets: values follow the mode's key order; locks name the keys held fixed.
+  const PRESETS = [
+    { id: "waterfall", group: "method", title: "Waterfall",
+      blurb: "Waterfall fixes the scope up front and estimates the time and cost needed to deliver it.  When the estimates prove wrong, the date and the budget move.",
+      triangle: { v: [50, 25, 25], lock: ["scope"] },
+      square:   { v: [40, 20, 20, 20], lock: ["scope"] } },
+    { id: "agile", group: "method", title: "Agile",
+      blurb: "Agile turns the triangle upside down.  Time and cost are fixed for each sprint or release, quality is protected, and scope flexes to fit.",
+      triangle: { v: [20, 40, 40], lock: ["budget", "timeline"] },
+      square:   { v: [16, 28, 28, 28], lock: ["budget", "timeline"] } },
+    { id: "fixed", group: "scenario", title: "Fixed-price contract",
+      short: "The client fixed the price and the feature list.",
+      blurb: "The client has fixed both the price and the feature list.  With two lines locked, the date and quality take the strain, and quality usually loses without anyone saying so.",
+      triangle: { v: [40, 45, 15], lock: ["scope", "budget"] },
+      square:   { v: [33, 40, 15, 12], lock: ["scope", "budget"] } },
+    { id: "mvp", group: "scenario", title: "Startup MVP",
+      short: "Speed to market on limited runway.",
+      blurb: "Speed to market matters most, and the money is limited.  Scope is cut to the smallest product that can test the idea.",
+      triangle: { v: [20, 30, 50], lock: ["timeline"] },
+      square:   { v: [10, 25, 40, 25], lock: ["timeline"] } },
+    { id: "regulated", group: "scenario", title: "Regulated release",
+      short: "Compliance sets the standard and the features.",
+      blurb: "A regulator sets the standard and mandates the features.  Time and money flex to meet them.",
+      triangle: { v: [45, 20, 35], lock: ["scope"] },
+      square:   { v: [25, 15, 20, 40], lock: ["scope", "quality"] } },
+    { id: "launch", group: "scenario", title: "Hard launch date",
+      short: "A trade show or legal deadline fixes the date.",
+      blurb: "A trade show, a seasonal peak, or a legal deadline fixes the date.  Everything else has to fit around it.",
+      triangle: { v: [25, 15, 60], lock: ["timeline"] },
+      square:   { v: [25, 15, 45, 15], lock: ["timeline"] } }
+  ];
+
+  // COMMENTARY: scripted rules.  A future version could hand the state to an AI instead.
+  const HIGH = {
+    scope:    "Scope is the top priority, so every feature stays in.  Something else has to bend to make room for it.",
+    budget:   "Cost is the line held hardest.  Expect tough calls on what gets built, and when.",
+    timeline: "The date is the line held hardest.  When work runs late, features or polish get cut to make it.",
+    quality:  "Quality is protected.  Releases will be solid, at the price of fewer features, more time, or more money."
+  };
+  const LOW = {
+    scope:    "Scope is the release valve.  Features move to a later release when pressure builds, which is how Agile teams protect the date and the budget.",
+    budget:   "Money is the flexible lever, so expect the bill to grow.  Adding people late often slows a project down rather than speeding it up.",
+    timeline: "The date is soft.  If the work takes longer, the release moves.",
+    quality:  "Quality is the casualty.  Expect bugs, shortcuts, and technical debt that slows every release after this one."
+  };
+
+  const state = { mode: "square", v: [25, 25, 25, 25], locked: [false, false, false, false], preset: null };
+  let prevQStatus = "ok";
+
+  const $ = (id) => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+  const keys = () => MODES[state.mode].keys;
+  const n = () => keys().length;
+
+  // Round to whole numbers that still add up to TOTAL (largest remainder).
+  function rounded(values) {
+    const floors = values.map(Math.floor);
+    let rest = TOTAL - floors.reduce((a, b) => a + b, 0);
+    const order = values.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]);
+    for (let k = 0; k < rest; k++) floors[order[k % order.length][1]]++;
+    return floors;
+  }
+
+  function freeOthers(i) { return state.v.map((_, j) => j).filter(j => j !== i && !state.locked[j]); }
+
+  function bounds(i) {
+    const free = freeOthers(i);
+    const lockedSum = state.v.reduce((s, x, j) => (j !== i && state.locked[j] ? s + x : s), 0);
+    return { min: MIN, max: TOTAL - lockedSum - MIN * free.length, free };
+  }
+
+  // Move slider i to target; the free others share the difference.
+  function setValue(i, target) {
+    const { min, max, free } = bounds(i);
+    if (!free.length || state.locked[i]) return;
+    target = Math.max(min, Math.min(max, target));
+    const delta = target - state.v[i];
+    if (Math.abs(delta) < 1e-9) return;
+    state.v[i] = target;
+    if (delta > 0) {
+      const room = free.reduce((s, j) => s + (state.v[j] - MIN), 0);
+      free.forEach(j => { state.v[j] -= room > 0 ? delta * (state.v[j] - MIN) / room : delta / free.length; });
+    } else {
+      const sum = free.reduce((s, j) => s + state.v[j], 0);
+      free.forEach(j => { state.v[j] += -delta * (sum > 0 ? state.v[j] / sum : 1 / free.length); });
+    }
+    // Absorb floating-point drift into the free lines.
+    const drift = TOTAL - state.v.reduce((a, b) => a + b, 0);
+    free.forEach(j => { state.v[j] += drift / free.length; });
+  }
+
+  function quality() {
+    if (state.mode === "square") return rounded(state.v)[3];
+    return Math.round(Math.min(...state.v) * n());       // weakest corner sets the ceiling
+  }
+
+  function qStatus(q) {
+    const f = FLOOR[state.mode];
+    return q < f.warn ? "warn" : q < f.caution ? "caution" : "ok";
+  }
+
+  // ---------- Shape with spring physics ----------
+  const C = { x: 160, y: 160 }, R = 135;
+  const VMAX = () => TOTAL - (n() - 1) * MIN;
+  const radius = (v) => R * Math.sqrt(Math.max(0, v) / VMAX());
+  const pt = (angle, r) => { const a = angle * Math.PI / 180; return [C.x + r * Math.cos(a), C.y + r * Math.sin(a)]; };
+  let springs = [];   // { pos, vel }
+  let rafId = null, lastT = 0;
+
+  function buildShape() {
+    const m = MODES[state.mode];
+    const axes = $("axes"), dots = $("dots"), labels = $("labels");
+    axes.replaceChildren(); dots.replaceChildren(); labels.replaceChildren();
+    $("frame").setAttribute("points", m.angles.map(a => pt(a, R).join(",")).join(" "));
+    $("ref").setAttribute("points", m.angles.map(a => pt(a, radius(TOTAL / n())).join(",")).join(" "));
+    m.angles.forEach((a, i) => {
+      const [x, y] = pt(a, R);
+      axes.appendChild(svgEl("line", { x1: C.x, y1: C.y, x2: x, y2: y, class: "axis" }));
+      dots.appendChild(svgEl("circle", { r: 8, fill: `var(--${m.keys[i]})`, stroke: "var(--card)", "stroke-width": 3, id: "dot" + i }));
+      const [lx, ly] = pt(a, R + 26);
+      const anchor = Math.abs(lx - C.x) < 10 ? "middle" : lx < C.x ? "end" : "start";
+      const t = svgEl("text", { x: lx, y: ly, "text-anchor": anchor, class: "corner-label" });
+      t.textContent = ATTRS[m.keys[i]].name;
+      const tv = svgEl("text", { x: lx, y: ly + 16, "text-anchor": anchor, class: "corner-value", id: "cv" + i });
+      labels.append(t, tv);
+    });
+    const centre = $("centre");
+    centre.replaceChildren();
+    if (state.mode === "triangle") {
+      centre.append(
+        svgEl("circle", { cx: C.x, cy: C.y, r: 30, class: "q-centre-ring", id: "qRing" }),
+        Object.assign(svgEl("text", { x: C.x, y: C.y + 4, "text-anchor": "middle", class: "q-centre-num", id: "qNum" })),
+        Object.assign(svgEl("text", { x: C.x, y: C.y + 18, "text-anchor": "middle", class: "q-centre-lab" }), { textContent: "QUALITY" })
+      );
+    }
+    springs = m.angles.map(() => ({ pos: reduceMotion ? radius(TOTAL / n()) : 0, vel: 0 }));
+  }
+
+  function drawShape() {
+    const m = MODES[state.mode];
+    const pts = springs.map((s, i) => pt(m.angles[i], Math.max(0, s.pos)));
+    $("poly").setAttribute("points", pts.map(p => p.join(",")).join(" "));
+    pts.forEach(([x, y], i) => { const d = $("dot" + i); d.setAttribute("cx", x); d.setAttribute("cy", y); });
+  }
+
+  function tick(t) {
+    const dt = Math.min(0.033, (t - (lastT || t)) / 1000) || 0.016;
+    lastT = t;
+    let moving = false;
+    springs.forEach((s, i) => {
+      const target = radius(state.v[i]);
+      const acc = 170 * (target - s.pos) - 11 * s.vel;     // stiffness, damping: a little overshoot
+      s.vel += acc * dt; s.pos += s.vel * dt;
+      if (Math.abs(target - s.pos) > 0.05 || Math.abs(s.vel) > 0.05) moving = true; else { s.pos = target; s.vel = 0; }
+    });
+    drawShape();
+    rafId = moving ? requestAnimationFrame(tick) : null;
+    if (!moving) lastT = 0;
+  }
+
+  function animateShape() {
+    if (reduceMotion) { springs.forEach((s, i) => { s.pos = radius(state.v[i]); }); drawShape(); return; }
+    if (!rafId) rafId = requestAnimationFrame(tick);
+  }
+
+  function shake() {
+    if (reduceMotion) return;
+    const card = $("shapeCard");
+    card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+  }
+
+  // ---------- Sliders ----------
+  const lockIcon = (closed) => closed
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>';
+
+  function buildSliders() {
+    const box = $("sliders");
+    box.replaceChildren();
+    keys().forEach((k, i) => {
+      const row = document.createElement("div");
+      row.className = "slider-row";
+      row.style.setProperty("--c", `var(--${k})`);
+      row.innerHTML = `
+        <div class="slider-head">
+          <span class="swatch"></span>
+          <div><div class="slider-name">${ATTRS[k].name}</div><div class="slider-hold">${ATTRS[k].hold}</div></div>
+          <span class="slider-val" id="val${i}"></span>
+          <button type="button" class="lock" id="lock${i}" aria-pressed="false" aria-label="Lock ${ATTRS[k].name}"></button>
+        </div>
+        <input type="range" id="range${i}" min="0" max="${TOTAL}" step="1" aria-label="${ATTRS[k].name} priority points">`;
+      box.appendChild(row);
+      const range = row.querySelector("input");
+      range.addEventListener("input", () => {
+        setValue(i, Number(range.value));
+        state.preset = null;
+        render();
+      });
+      row.querySelector(".lock").addEventListener("click", () => {
+        state.locked[i] = !state.locked[i];
+        state.preset = null;
+        render();
+      });
+    });
+  }
+
+  // ---------- Commentary ----------
+  function commentary(display, q, status) {
+    const ks = keys();
+    const even = TOTAL / ks.length;
+    const lines = [];
+    let title;
+    const preset = PRESETS.find(p => p.id === state.preset);
+
+    const maxI = display.indexOf(Math.max(...display));
+    const minI = display.indexOf(Math.min(...display));
+    const spread = display[maxI] - display[minI];
+
+    if (preset) {
+      title = preset.title;
+      lines.push(preset.blurb);
+    } else if (spread <= 6) {
+      title = "Everything is equally important";
+      lines.push("Every line carries about the same weight.  That sounds fair, although it usually means nobody has decided what gives first.");
+    } else {
+      const leaders = display.filter(x => display[maxI] - x <= 2).length;
+      const givers = display.filter(x => x - display[minI] <= 2).length;
+      const lead = ATTRS[ks[maxI]].name, give = ATTRS[ks[minI]].name;
+      title = leaders > 1 && givers > 1 ? "Two lines lead, two give"
+        : leaders > 1 ? `${give} gives way`
+        : givers > 1 ? `${lead} leads`
+        : `${lead} leads, ${give} gives`;
+    }
+    if (!preset && spread > 6) {
+      if (display[maxI] >= even * 1.3) lines.push(HIGH[ks[maxI]]);
+      // In square mode the floor warning below covers a starved Quality.
+      const qualityCovered = ks[minI] === "quality" && status !== "ok";
+      if (display[minI] <= even * 0.7 && !qualityCovered) lines.push(LOW[ks[minI]]);
+    }
+
+    const free = state.locked.filter(l => !l).length;
+    if (free === 0) lines.push("Every line is locked, so nothing can move.  Unlock one to start trading.");
+    else if (free === 1) lines.push("Only one line is unlocked, so the locked lines decide its value.  That is the iron triangle at its strictest: fix the others and the last one is set for you.  Unlock a line to trade again.");
+
+    if (state.mode === "triangle") {
+      if (status === "warn") lines.push(`Quality has dropped to ${q}.  One corner is starved, and quality is the first thing to suffer.`);
+      else if (status === "caution") lines.push(`Quality is slipping to ${q} as the balance tips.`);
+    } else {
+      if (status === "warn") lines.push("Quality is below its safe floor.  The shortcuts taken now become technical debt that slows later releases.");
+      else if (status === "caution") lines.push("Quality is close to its floor.  A little more pressure and the shortcuts start.");
+    }
+    return { title, lines, accent: ks[maxI] };
+  }
+
+  // ---------- Render ----------
+  function render() {
+    const ks = keys();
+    const display = rounded(state.v);
+    ks.forEach((k, i) => {
+      const range = $("range" + i), lock = $("lock" + i);
+      range.value = display[i];
+      range.style.setProperty("--p", display[i] + "%");
+      const { free } = bounds(i);
+      range.disabled = state.locked[i] || free.length === 0;
+      $("val" + i).textContent = display[i];
+      lock.setAttribute("aria-pressed", String(state.locked[i]));
+      lock.innerHTML = lockIcon(state.locked[i]) + (state.locked[i] ? "Locked" : "Lock");
+      $("cv" + i).textContent = display[i] + " pts";
+    });
+
+    const q = quality();
+    const status = qStatus(q);
+    const statusText = state.mode === "triangle"
+      ? { ok: `Quality ${q}: healthy`, caution: `Quality ${q}: slipping`, warn: `Quality ${q}: at risk` }[status]
+      : { ok: `Quality ${q} pts: healthy`, caution: `Quality ${q} pts: near the floor`, warn: `Quality ${q} pts: below the floor` }[status];
+    $("qStatus").className = "q-status " + (status === "ok" ? "" : status);
+    $("qStatusText").textContent = statusText;
+    if (state.mode === "triangle") {
+      $("qNum").textContent = q;
+      $("qRing").setAttribute("stroke", `var(--${status === "ok" ? "ok" : status})`);
+    }
+    if (status === "warn" && prevQStatus !== "warn") shake();
+    prevQStatus = status;
+
+    const c = commentary(display, q, status);
+    $("cTitle").textContent = c.title;
+    $("cBody").replaceChildren(...c.lines.map(l => Object.assign(document.createElement("p"), { textContent: l })));
+    $("commentary").style.setProperty("--accent", `var(--${c.accent})`);
+    $("poly").setAttribute("stroke", `var(--${c.accent})`);
+
+    document.querySelectorAll("[data-preset]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.preset === state.preset)));
+    animateShape();
+  }
+
+  function applyPreset(id) {
+    const p = PRESETS.find(x => x.id === id);
+    const cfg = p[state.mode];
+    state.v = cfg.v.slice();
+    state.locked = keys().map(k => cfg.lock.includes(k));
+    state.preset = id;
+    render();
+  }
+
+  function setMode(mode) {
+    if (mode === state.mode) return;
+    const oldV = state.v.slice();
+    state.mode = mode;
+    document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+    buildShape(); buildSliders();
+    prevQStatus = "ok";
+    if (state.preset) { applyPreset(state.preset); return; }
+    if (mode === "square") {                  // S, B, T keep their shares of 75; Quality gets 25
+      state.v = [...oldV.map(x => x * 0.75), 25];
+    } else {                                  // drop Quality and rescale the rest to 100
+      const s = oldV[0] + oldV[1] + oldV[2];
+      state.v = oldV.slice(0, 3).map(x => Math.max(MIN, x * TOTAL / s));
+      const fix = TOTAL - state.v.reduce((a, b) => a + b, 0);
+      state.v[state.v.indexOf(Math.max(...state.v))] += fix;
+    }
+    state.locked = keys().map(() => false);
+    render();
+  }
+
+  function reset() {
+    state.v = keys().map(() => TOTAL / n());
+    state.locked = keys().map(() => false);
+    state.preset = null;
+    render();
+  }
+
+  // ---------- Preset buttons ----------
+  PRESETS.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.preset = p.id;
+    b.setAttribute("aria-pressed", "false");
+    if (p.group === "method") {
+      b.className = "chip"; b.textContent = p.title;
+      $("methods").appendChild(b);
+    } else {
+      b.className = "scenario";
+      b.innerHTML = `<strong>${p.title}</strong><span>${p.short}</span>`;
+      $("scenarios").appendChild(b);
+    }
+    b.addEventListener("click", () => applyPreset(p.id));
+  });
+
+  document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+  $("reset").addEventListener("click", reset);
+
+  buildShape(); buildSliders(); render();
+
+  // Test hook for automated checks; harmless in production.
+  window.__lab = { state, setValue, applyPreset, setMode, reset, quality, rounded };
+})();
+</script>
+</body>
+</html>
