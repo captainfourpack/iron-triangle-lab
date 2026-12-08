@@ -98,6 +98,7 @@
 
   /* Shape */
   .shape-card { display: flex; flex-direction: column; align-items: center; }
+  .shape-caption { margin: 0 0 4px; font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: center; }
   .shape-card svg { width: 100%; max-width: 420px; height: auto; overflow: visible; }
   .frame { fill: none; stroke: var(--line); stroke-width: 1.5; }
   .ref { fill: none; stroke: var(--muted); stroke-opacity: .45; stroke-width: 1.2; stroke-dasharray: 4 5; }
@@ -222,12 +223,13 @@
     <div class="seg" role="group" aria-label="Shape">
       <button type="button" data-mode="triangle" aria-pressed="false">Triangle</button>
       <button type="button" data-mode="square" aria-pressed="true">Square</button>
-      <button type="button" data-mode="hexagon" aria-pressed="false">Hexagon</button>
+      <button type="button" data-mode="hexagon" aria-pressed="false" title="Six competing constraints (PMBOK Guide)">PMBOK</button>
     </div>
   </header>
 
   <div class="grid">
     <section class="card shape-card" id="shapeCard" aria-label="Trade-off shape">
+      <p class="shape-caption" id="shapeCaption" hidden>Six competing constraints (PMBOK Guide)</p>
       <svg id="shape" viewBox="-40 -30 400 380" role="img" aria-labelledby="shapeDesc">
         <desc id="shapeDesc">A shape whose corners grow with each attribute's priority.</desc>
         <defs>
@@ -272,12 +274,12 @@
 
   <details class="about">
     <summary>How to read it, and where the triangle comes from</summary>
-    <p><strong>The points are priority, not quantity.</strong>  Each slider shows how hard the stakeholders will hold that line when the project comes under pressure.  Any line can reach 100, but the pool is always smaller than every line at 100 (150 points in the triangle, so one line at 100 leaves 25 for each of the others, 300 in the square, so three lines at 100 leave the fourth at 0, and 300 across the hexagon's five sliders, so three at 100 leave the other two at 0), because a project where everything is the top priority has no priorities at all.</p>
+    <p><strong>The points are priority, not quantity.</strong>  Each slider shows how hard the stakeholders will hold that line when the project comes under pressure.  Any line can reach 100, but the pool is always smaller than every line at 100 (150 points in the triangle, so one line at 100 leaves 25 for each of the others, 300 in the square, so three lines at 100 leave the fourth at 0, and 300 across the PMBOK model's five sliders, so three at 100 leave the other two at 0), because a project where everything is the top priority has no priorities at all.</p>
     <ul>
       <li><strong>Lock</strong> a line to hold it fixed.  The unlocked lines share every change.</li>
       <li><strong>Triangle mode</strong> has three sliders.  Quality sits in the middle as a score set by the weakest corner, so starving any one line pulls quality down.</li>
       <li><strong>Square mode</strong> gives quality its own slider, with a floor.  Below the floor, the shortcuts become technical debt.</li>
-      <li><strong>Hexagon mode</strong> follows the PMBOK Guide's six competing constraints.  Scope, budget, timeline, quality, and resources are sliders.  Risk is the sixth corner, a score that rises with every line promised near 100, every lock, and any shortfall in quality, because each one leaves less slack to absorb a surprise.  The Risk corner moves inward as risk rises, so further out is better on every corner.</li>
+      <li><strong>PMBOK mode</strong> follows the PMBOK Guide's six competing constraints, drawn as a hexagon.  Scope, budget, timeline, quality, and resources are sliders.  Risk is the sixth corner, a score that rises with every line promised near 100, every lock, and any shortfall in quality, because each one leaves less slack to absorb a surprise.  The Risk corner moves inward as risk rises, so further out is better on every corner.</li>
     </ul>
     <p>Martin Barnes drew the first version in 1969, for a course on contract control, with cost, time, and quality at its corners (<a href="https://en.wikipedia.org/wiki/Project_management_triangle" rel="noopener">Wikipedia</a>).  Today most people draw scope, time, and cost, with quality in the middle.  The fourth edition of PMI's PMBOK Guide widened the idea to six competing constraints: scope, quality, schedule, budget, resources, and risk (<a href="https://pmhut.com/the-pmbok-and-the-competing-project-constraints" rel="noopener">PM Hut</a>).</p>
     <p>Agile teams often draw the triangle upside down.  Waterfall fixes the scope and estimates the time and cost.  Agile holds the time and cost steady for each sprint and lets the scope flex first, while every line stays open to change between sprints.</p>
@@ -692,6 +694,7 @@
     state.mode = mode;
     document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
     buildShape(); buildSliders(); updatePoolText();
+    $("shapeCaption").hidden = mode !== "hexagon";
     prevQStatus = "ok";
     const preset = PRESETS.find(p => p.id === state.preset);
     if (preset && preset[mode]) { applyPreset(preset.id); return; }
