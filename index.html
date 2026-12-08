@@ -274,7 +274,7 @@
       <li><strong>Square mode</strong> gives quality its own slider, with a floor.  Below the floor, the shortcuts become technical debt.</li>
     </ul>
     <p>Martin Barnes drew the first version in 1969, for a course on contract control, with cost, time, and quality at its corners (<a href="https://en.wikipedia.org/wiki/Project_management_triangle" rel="noopener">Wikipedia</a>).  Today most people draw scope, time, and cost, with quality in the middle.  The fourth edition of PMI's PMBOK Guide widened the idea to six competing constraints: scope, quality, schedule, budget, resources, and risk (<a href="https://pmhut.com/the-pmbok-and-the-competing-project-constraints" rel="noopener">PM Hut</a>).</p>
-    <p>Agile teams often draw the triangle upside down.  Waterfall fixes the scope and estimates the time and cost.  Agile fixes the time and cost, and lets the scope flex.</p>
+    <p>Agile teams often draw the triangle upside down.  Waterfall fixes the scope and estimates the time and cost.  Agile holds the time and cost steady for each sprint and lets the scope flex first, while every line stays open to change between sprints.</p>
   </details>
 
   <footer>Built by Marcus Andrews with Claude Code.  The commentary is scripted.</footer>
@@ -313,9 +313,9 @@
       triangle: { v: [50, 25, 25], lock: ["scope"] },
       square:   { v: [40, 20, 20, 20], lock: ["scope"] } },
     { id: "agile", group: "method", title: "Agile",
-      blurb: "Agile turns the triangle upside down.  Time and cost are fixed for each sprint or release, quality is protected, and scope flexes to fit.",
-      triangle: { v: [20, 40, 40], lock: ["budget", "timeline"] },
-      square:   { v: [16, 28, 28, 28], lock: ["budget", "timeline"] } },
+      blurb: "Agile turns the triangle upside down.  Each sprint has a set length and a set team, so scope is the first thing to flex, and quality is protected.  Nothing is locked, because every line is open to renegotiation at each review.",
+      triangle: { v: [20, 40, 40], lock: [] },
+      square:   { v: [16, 28, 28, 28], lock: [] } },
     { id: "fixed", group: "scenario", title: "Fixed-price contract",
       short: "The client fixed the price and the feature list.",
       blurb: "The client has fixed both the price and the feature list.  With two lines locked, the date and quality take the strain, and quality usually loses without anyone saying so.",
