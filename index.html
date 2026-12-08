@@ -267,7 +267,7 @@
 
   <details class="about">
     <summary>How to read it, and where the triangle comes from</summary>
-    <p><strong>The points are priority, not quantity.</strong>  Each slider shows how hard the stakeholders will hold that line when the project comes under pressure.  Any line can reach 100, but the pool only holds an average of 50 per line, because a project where everything is the top priority has no priorities at all.</p>
+    <p><strong>The points are priority, not quantity.</strong>  Each slider shows how hard the stakeholders will hold that line when the project comes under pressure.  Any line can reach 100, but the pool is always smaller than every line at 100 (200 points in the triangle, 250 in the square), because a project where everything is the top priority has no priorities at all.</p>
     <ul>
       <li><strong>Lock</strong> a line to hold it fixed.  The unlocked lines share every change.</li>
       <li><strong>Triangle mode</strong> has three sliders.  Quality sits in the middle as a score set by the weakest corner, so starving any one line pulls quality down.</li>
@@ -286,7 +286,7 @@
 
   const CAP = 100;                     // any one line can reach 100
   const MIN = 0;                       // and any line can be starved to nothing
-  const PER_LINE = 50;                 // the pool holds 50 points per line: 150 in the triangle, 200 in the square
+  const POOL = { triangle: 200, square: 250 };   // smaller than every line at 100, so something always gives
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const ATTRS = {
@@ -304,43 +304,43 @@
   // Quality thresholds.  Triangle: derived score 0-100.  Square: the Quality slider's points.
   const FLOOR = {
     triangle: { warn: 50, caution: 60 },
-    square:   { warn: 30, caution: 40 }
+    square:   { warn: 0.6, caution: 0.8 }   // fractions of an even share
   };
 
   // Presets: values follow the mode's key order; locks name the keys held fixed.
   const PRESETS = [
     { id: "waterfall", group: "method", title: "Waterfall",
       blurb: "Waterfall fixes the scope up front and estimates the time and cost needed to deliver it.  When the estimates prove wrong, the date and the budget move.",
-      triangle: { v: [76, 37, 37], lock: ["scope"] },
-      square:   { v: [80, 40, 40, 40], lock: ["scope"] } },
+      triangle: { v: [100, 50, 50], lock: ["scope"] },
+      square:   { v: [100, 50, 50, 50], lock: ["scope"] } },
     { id: "agile", group: "method", title: "Agile",
       blurb: "Agile turns the triangle upside down.  Each sprint has a set length and a set team, so scope is the first thing to flex, and quality is protected.  Nothing is locked, because every line is open to renegotiation at each review.",
-      triangle: { v: [30, 60, 60], lock: [] },
-      square:   { v: [32, 56, 56, 56], lock: [] } },
+      triangle: { v: [40, 80, 80], lock: [] },
+      square:   { v: [40, 70, 70, 70], lock: [] } },
     { id: "advert", group: "scenario", title: "The dream PM job advert",
-      short: "\u201cOn time, under budget, and on scope.\u201d",
-      blurb: "Almost every project manager advert asks for delivery on time, under budget, and on scope.  Lock all three at that level and quality gets whatever is left, which is nothing.  The advert never mentions quality, so nobody defends it.",
-      square:   { v: [67, 67, 66, 0], lock: ["scope", "budget", "timeline"] } },
+      short: "\u201cOn time, in scope, and under budget.\u201d",
+      blurb: "Almost every project manager advert asks for delivery on time, in scope, and under budget.  Lock all three at that level and quality gets whatever is left, which is nothing.  The advert never mentions quality, so nobody defends it.",
+      square:   { v: [84, 83, 83, 0], lock: ["scope", "budget", "timeline"] } },
     { id: "fixed", group: "scenario", title: "Fixed-price contract",
       short: "The client fixed the price and the feature list.",
       blurb: "The client has fixed both the price and the feature list, and holds them equally hard.  With two lines locked, the date and quality take the strain, and quality usually loses without anyone saying so.",
-      triangle: { v: [65, 65, 20], lock: ["scope", "budget"] },
-      square:   { v: [80, 80, 25, 15], lock: ["scope", "budget"] } },
+      triangle: { v: [85, 85, 30], lock: ["scope", "budget"] },
+      square:   { v: [100, 100, 30, 20], lock: ["scope", "budget"] } },
     { id: "mvp", group: "scenario", title: "Startup MVP",
       short: "Speed to market on limited runway.",
       blurb: "Speed to market matters most, and the money is limited.  Scope is cut to the smallest product that can test the idea.",
-      triangle: { v: [30, 45, 75], lock: ["timeline"] },
-      square:   { v: [20, 50, 80, 50], lock: ["timeline"] } },
+      triangle: { v: [40, 60, 100], lock: ["timeline"] },
+      square:   { v: [25, 60, 100, 65], lock: ["timeline"] } },
     { id: "regulated", group: "scenario", title: "Regulated release",
       short: "Compliance sets the standard and the features.",
       blurb: "A regulator sets the standard and mandates the features.  Time and money flex to meet them.",
-      triangle: { v: [68, 30, 52], lock: ["scope"] },
-      square:   { v: [50, 30, 40, 80], lock: ["scope", "quality"] } },
+      triangle: { v: [90, 40, 70], lock: ["scope"] },
+      square:   { v: [60, 40, 50, 100], lock: ["scope", "quality"] } },
     { id: "launch", group: "scenario", title: "Hard launch date",
       short: "A trade show or legal deadline fixes the date.",
       blurb: "A trade show, a seasonal peak, or a legal deadline fixes the date.  Everything else has to fit around it.",
-      triangle: { v: [38, 22, 90], lock: ["timeline"] },
-      square:   { v: [50, 30, 90, 30], lock: ["timeline"] } }
+      triangle: { v: [70, 30, 100], lock: ["timeline"] },
+      square:   { v: [65, 40, 100, 45], lock: ["timeline"] } }
   ];
 
   // COMMENTARY: scripted rules.  A future version could hand the state to an AI instead.
@@ -357,7 +357,7 @@
     quality:  "Quality is the casualty.  Expect bugs, shortcuts, and technical debt that slows every release after this one."
   };
 
-  const state = { mode: "square", v: [50, 50, 50, 50], locked: [false, false, false, false], preset: null };
+  const state = { mode: "square", v: [62.5, 62.5, 62.5, 62.5], locked: [false, false, false, false], preset: null };
   let prevQStatus = "ok";
 
   const $ = (id) => document.getElementById(id);
@@ -366,7 +366,8 @@
 
   const keys = () => MODES[state.mode].keys;
   const n = () => keys().length;
-  const pool = () => PER_LINE * n();
+  const pool = () => POOL[state.mode];
+  const even = () => pool() / n();
   const add = (a, b) => a + b;
 
   // Scale values to a target sum without pushing any line past CAP or below MIN.
@@ -424,11 +425,12 @@
 
   function quality() {
     if (state.mode === "square") return rounded(state.v)[3];
-    return Math.min(100, Math.round(Math.min(...state.v) / PER_LINE * 100));   // weakest corner sets the ceiling
+    return Math.min(100, Math.round(Math.min(...state.v) / even() * 100));   // weakest corner sets the ceiling
   }
 
   function qStatus(q) {
-    const f = FLOOR[state.mode];
+    const raw = FLOOR[state.mode];
+    const f = state.mode === "square" ? { warn: raw.warn * even(), caution: raw.caution * even() } : raw;
     return q < f.warn ? "warn" : q < f.caution ? "caution" : "ok";
   }
 
@@ -444,7 +446,7 @@
     const axes = $("axes"), dots = $("dots"), labels = $("labels");
     axes.replaceChildren(); dots.replaceChildren(); labels.replaceChildren();
     $("frame").setAttribute("points", m.angles.map(a => pt(a, R).join(",")).join(" "));
-    $("ref").setAttribute("points", m.angles.map(a => pt(a, radius(PER_LINE)).join(",")).join(" "));
+    $("ref").setAttribute("points", m.angles.map(a => pt(a, radius(even())).join(",")).join(" "));
     m.angles.forEach((a, i) => {
       const [x, y] = pt(a, R);
       axes.appendChild(svgEl("line", { x1: C.x, y1: C.y, x2: x, y2: y, class: "axis" }));
@@ -465,7 +467,7 @@
         Object.assign(svgEl("text", { x: C.x, y: C.y + 18, "text-anchor": "middle", class: "q-centre-lab" }), { textContent: "QUALITY" })
       );
     }
-    springs = m.angles.map(() => ({ pos: reduceMotion ? radius(PER_LINE) : 0, vel: 0 }));
+    springs = m.angles.map(() => ({ pos: reduceMotion ? radius(even()) : 0, vel: 0 }));
   }
 
   function drawShape() {
@@ -539,7 +541,7 @@
   // ---------- Commentary ----------
   function commentary(display, q, status) {
     const ks = keys();
-    const even = PER_LINE;
+    const share = even();
     const lines = [];
     let title;
     const preset = PRESETS.find(p => p.id === state.preset);
@@ -564,10 +566,10 @@
         : `${lead} leads, ${give} gives`;
     }
     if (!preset && spread > 10) {
-      if (display[maxI] >= even * 1.3) lines.push(HIGH[ks[maxI]]);
+      if (display[maxI] >= share * 1.3) lines.push(HIGH[ks[maxI]]);
       // In square mode the floor warning below covers a starved Quality.
       const qualityCovered = ks[minI] === "quality" && status !== "ok";
-      if (display[minI] <= even * 0.7 && !qualityCovered) lines.push(LOW[ks[minI]]);
+      if (display[minI] <= share * 0.7 && !qualityCovered) lines.push(LOW[ks[minI]]);
     }
 
     const free = state.locked.filter(l => !l).length;
@@ -645,7 +647,7 @@
     if (preset && preset[mode]) { applyPreset(preset.id); return; }
     state.preset = null;
     if (mode === "square") {                  // S, B, T keep their points; Quality joins at the per-line share
-      state.v = [...oldV, PER_LINE];
+      state.v = fit([...oldV, even()], pool());
     } else {                                  // drop Quality and fit the rest to the triangle's pool
       state.v = fit(oldV.slice(0, 3), pool());
     }
@@ -659,7 +661,7 @@
   }
 
   function reset() {
-    state.v = keys().map(() => PER_LINE);
+    state.v = keys().map(() => even());
     state.locked = keys().map(() => false);
     state.preset = null;
     render();
