@@ -277,7 +277,7 @@
       <li><strong>Lock</strong> a line to hold it fixed.  The unlocked lines share every change.</li>
       <li><strong>Triangle mode</strong> has three sliders.  Quality sits in the middle as a score set by the weakest corner, so starving any one line pulls quality down.</li>
       <li><strong>Square mode</strong> gives quality its own slider, with a floor.  Below the floor, the shortcuts become technical debt.</li>
-      <li><strong>Hexagon mode</strong> follows the PMBOK Guide's six competing constraints.  Scope, budget, timeline, quality, and resources are sliders.  Risk is the sixth corner, a score that rises with every line promised near 100, every lock, and any shortfall in quality, because each one leaves less slack to absorb a surprise.</li>
+      <li><strong>Hexagon mode</strong> follows the PMBOK Guide's six competing constraints.  Scope, budget, timeline, quality, and resources are sliders.  Risk is the sixth corner, a score that rises with every line promised near 100, every lock, and any shortfall in quality, because each one leaves less slack to absorb a surprise.  The Risk corner moves inward as risk rises, so further out is better on every corner.</li>
     </ul>
     <p>Martin Barnes drew the first version in 1969, for a course on contract control, with cost, time, and quality at its corners (<a href="https://en.wikipedia.org/wiki/Project_management_triangle" rel="noopener">Wikipedia</a>).  Today most people draw scope, time, and cost, with quality in the middle.  The fourth edition of PMI's PMBOK Guide widened the idea to six competing constraints: scope, quality, schedule, budget, resources, and risk (<a href="https://pmhut.com/the-pmbok-and-the-competing-project-constraints" rel="noopener">PM Hut</a>).</p>
     <p>Agile teams often draw the triangle upside down.  Waterfall fixes the scope and estimates the time and cost.  Agile holds the time and cost steady for each sprint and lets the scope flex first, while every line stays open to change between sprints.</p>
@@ -515,7 +515,8 @@
     pts.forEach(([x, y], i) => { const d = $("dot" + i); d.setAttribute("cx", x); d.setAttribute("cy", y); });
   }
 
-  const target = (i) => radius(i < state.v.length ? state.v[i] : state.risk);
+  // Risk is drawn inverted, so on every corner further out means better: low risk sits at the edge.
+  const target = (i) => radius(i < state.v.length ? state.v[i] : 100 - state.risk);
 
   function tick(t) {
     const dt = Math.min(0.033, (t - (lastT || t)) / 1000) || 0.016;
@@ -651,7 +652,7 @@
     const hex = state.mode === "hexagon";
     state.risk = hex ? riskScore(status) : 0;
     const rs = riskStatus(state.risk);
-    if (hex) $("cv" + ks.length).textContent = state.risk + " / 100";
+    if (hex) $("cv" + ks.length).textContent = `${state.risk}: ${{ ok: "low", caution: "rising", warn: "high" }[rs]}`;
     const statusText = state.mode === "triangle"
       ? { ok: `Quality ${q}: healthy`, caution: `Quality ${q}: slipping`, warn: `Quality ${q}: at risk` }[status]
       : { ok: `Quality ${q} pts: healthy`, caution: `Quality ${q} pts: near the floor`, warn: `Quality ${q} pts: below the floor` }[status];
