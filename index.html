@@ -213,7 +213,7 @@
   <header class="top">
     <div>
       <h1><span class="accent">Iron Triangle</span> Trade-off Lab</h1>
-      <p class="tagline">You have 100 priority points.  Spend more on one line and the others get less.</p>
+      <p class="tagline">You have <span data-pool>200</span> priority points to spread across <span id="poolLines">four</span> lines, up to 100 each.  Spend more on one line and the others get less.</p>
     </div>
     <div class="seg" role="group" aria-label="Shape">
       <button type="button" data-mode="triangle" aria-pressed="false">Triangle</button>
@@ -247,7 +247,7 @@
       <h2>Where the priority goes</h2>
       <div id="sliders"></div>
       <div class="total">
-        <span>Total: <strong>100</strong> points.  Lock a line to hold it fixed.</span>
+        <span>Total: <strong data-pool>200</strong> points.  Lock a line to hold it fixed.</span>
         <button type="button" class="ghost" id="reset">Reset</button>
       </div>
     </section>
@@ -267,7 +267,7 @@
 
   <details class="about">
     <summary>How to read it, and where the triangle comes from</summary>
-    <p><strong>The points are priority, not quantity.</strong>  Each slider shows how hard the stakeholders will hold that line when the project comes under pressure.  You only have 100 points, because a project where everything is the top priority has no priorities at all.</p>
+    <p><strong>The points are priority, not quantity.</strong>  Each slider shows how hard the stakeholders will hold that line when the project comes under pressure.  Any line can reach 100, but the pool only holds an average of 50 per line, because a project where everything is the top priority has no priorities at all.</p>
     <ul>
       <li><strong>Lock</strong> a line to hold it fixed.  The unlocked lines share every change.</li>
       <li><strong>Triangle mode</strong> has three sliders.  Quality sits in the middle as a score set by the weakest corner, so starving any one line pulls quality down.</li>
@@ -284,8 +284,9 @@
 (() => {
   "use strict";
 
-  const TOTAL = 100;
-  const MIN = 5;                       // no line ever drops to zero priority
+  const CAP = 100;                     // any one line can reach 100
+  const MIN = 0;                       // and any line can be starved to nothing
+  const PER_LINE = 50;                 // the pool holds 50 points per line: 150 in the triangle, 200 in the square
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const ATTRS = {
@@ -303,39 +304,43 @@
   // Quality thresholds.  Triangle: derived score 0-100.  Square: the Quality slider's points.
   const FLOOR = {
     triangle: { warn: 50, caution: 60 },
-    square:   { warn: 15, caution: 20 }
+    square:   { warn: 30, caution: 40 }
   };
 
   // Presets: values follow the mode's key order; locks name the keys held fixed.
   const PRESETS = [
     { id: "waterfall", group: "method", title: "Waterfall",
       blurb: "Waterfall fixes the scope up front and estimates the time and cost needed to deliver it.  When the estimates prove wrong, the date and the budget move.",
-      triangle: { v: [50, 25, 25], lock: ["scope"] },
-      square:   { v: [40, 20, 20, 20], lock: ["scope"] } },
+      triangle: { v: [76, 37, 37], lock: ["scope"] },
+      square:   { v: [80, 40, 40, 40], lock: ["scope"] } },
     { id: "agile", group: "method", title: "Agile",
       blurb: "Agile turns the triangle upside down.  Each sprint has a set length and a set team, so scope is the first thing to flex, and quality is protected.  Nothing is locked, because every line is open to renegotiation at each review.",
-      triangle: { v: [20, 40, 40], lock: [] },
-      square:   { v: [16, 28, 28, 28], lock: [] } },
+      triangle: { v: [30, 60, 60], lock: [] },
+      square:   { v: [32, 56, 56, 56], lock: [] } },
+    { id: "advert", group: "scenario", title: "The dream PM job advert",
+      short: "\u201cOn time, under budget, and on scope.\u201d",
+      blurb: "Almost every project manager advert asks for delivery on time, under budget, and on scope.  Lock all three at that level and quality gets whatever is left, which is nothing.  The advert never mentions quality, so nobody defends it.",
+      square:   { v: [67, 67, 66, 0], lock: ["scope", "budget", "timeline"] } },
     { id: "fixed", group: "scenario", title: "Fixed-price contract",
       short: "The client fixed the price and the feature list.",
-      blurb: "The client has fixed both the price and the feature list.  With two lines locked, the date and quality take the strain, and quality usually loses without anyone saying so.",
-      triangle: { v: [40, 45, 15], lock: ["scope", "budget"] },
-      square:   { v: [33, 40, 15, 12], lock: ["scope", "budget"] } },
+      blurb: "The client has fixed both the price and the feature list, and holds them equally hard.  With two lines locked, the date and quality take the strain, and quality usually loses without anyone saying so.",
+      triangle: { v: [65, 65, 20], lock: ["scope", "budget"] },
+      square:   { v: [80, 80, 25, 15], lock: ["scope", "budget"] } },
     { id: "mvp", group: "scenario", title: "Startup MVP",
       short: "Speed to market on limited runway.",
       blurb: "Speed to market matters most, and the money is limited.  Scope is cut to the smallest product that can test the idea.",
-      triangle: { v: [20, 30, 50], lock: ["timeline"] },
-      square:   { v: [10, 25, 40, 25], lock: ["timeline"] } },
+      triangle: { v: [30, 45, 75], lock: ["timeline"] },
+      square:   { v: [20, 50, 80, 50], lock: ["timeline"] } },
     { id: "regulated", group: "scenario", title: "Regulated release",
       short: "Compliance sets the standard and the features.",
       blurb: "A regulator sets the standard and mandates the features.  Time and money flex to meet them.",
-      triangle: { v: [45, 20, 35], lock: ["scope"] },
-      square:   { v: [25, 15, 20, 40], lock: ["scope", "quality"] } },
+      triangle: { v: [68, 30, 52], lock: ["scope"] },
+      square:   { v: [50, 30, 40, 80], lock: ["scope", "quality"] } },
     { id: "launch", group: "scenario", title: "Hard launch date",
       short: "A trade show or legal deadline fixes the date.",
       blurb: "A trade show, a seasonal peak, or a legal deadline fixes the date.  Everything else has to fit around it.",
-      triangle: { v: [25, 15, 60], lock: ["timeline"] },
-      square:   { v: [25, 15, 45, 15], lock: ["timeline"] } }
+      triangle: { v: [38, 22, 90], lock: ["timeline"] },
+      square:   { v: [50, 30, 90, 30], lock: ["timeline"] } }
   ];
 
   // COMMENTARY: scripted rules.  A future version could hand the state to an AI instead.
@@ -352,7 +357,7 @@
     quality:  "Quality is the casualty.  Expect bugs, shortcuts, and technical debt that slows every release after this one."
   };
 
-  const state = { mode: "square", v: [25, 25, 25, 25], locked: [false, false, false, false], preset: null };
+  const state = { mode: "square", v: [50, 50, 50, 50], locked: [false, false, false, false], preset: null };
   let prevQStatus = "ok";
 
   const $ = (id) => document.getElementById(id);
@@ -361,11 +366,27 @@
 
   const keys = () => MODES[state.mode].keys;
   const n = () => keys().length;
+  const pool = () => PER_LINE * n();
+  const add = (a, b) => a + b;
 
-  // Round to whole numbers that still add up to TOTAL (largest remainder).
+  // Scale values to a target sum without pushing any line past CAP or below MIN.
+  function fit(vals, target) {
+    let v = vals.map(x => Math.max(MIN, Math.min(CAP, x)));
+    for (let k = 0; k < 10; k++) {
+      const diff = target - v.reduce(add, 0);
+      if (Math.abs(diff) < 1e-9) break;
+      const room = v.map(x => (diff > 0 ? CAP - x : x - MIN));
+      const total = room.reduce(add, 0);
+      if (total <= 0) break;
+      v = v.map((x, i) => x + diff * room[i] / total);
+    }
+    return v;
+  }
+
+  // Round to whole numbers that still add up to the same total (largest remainder).
   function rounded(values) {
-    const floors = values.map(Math.floor);
-    let rest = TOTAL - floors.reduce((a, b) => a + b, 0);
+    const floors = values.map(x => Math.floor(x + 1e-9));
+    const rest = Math.round(values.reduce(add, 0)) - floors.reduce(add, 0);
     const order = values.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]);
     for (let k = 0; k < rest; k++) floors[order[k % order.length][1]]++;
     return floors;
@@ -376,7 +397,11 @@
   function bounds(i) {
     const free = freeOthers(i);
     const lockedSum = state.v.reduce((s, x, j) => (j !== i && state.locked[j] ? s + x : s), 0);
-    return { min: MIN, max: TOTAL - lockedSum - MIN * free.length, free };
+    return {
+      min: Math.max(MIN, pool() - lockedSum - CAP * free.length),
+      max: Math.min(CAP, pool() - lockedSum - MIN * free.length),
+      free
+    };
   }
 
   // Move slider i to target; the free others share the difference.
@@ -391,17 +416,15 @@
       const room = free.reduce((s, j) => s + (state.v[j] - MIN), 0);
       free.forEach(j => { state.v[j] -= room > 0 ? delta * (state.v[j] - MIN) / room : delta / free.length; });
     } else {
-      const sum = free.reduce((s, j) => s + state.v[j], 0);
-      free.forEach(j => { state.v[j] += -delta * (sum > 0 ? state.v[j] / sum : 1 / free.length); });
+      const room = free.reduce((s, j) => s + (CAP - state.v[j]), 0);
+      free.forEach(j => { state.v[j] += room > 0 ? -delta * (CAP - state.v[j]) / room : -delta / free.length; });
     }
-    // Absorb floating-point drift into the free lines.
-    const drift = TOTAL - state.v.reduce((a, b) => a + b, 0);
-    free.forEach(j => { state.v[j] += drift / free.length; });
+    free.forEach(j => { state.v[j] = Math.max(MIN, Math.min(CAP, state.v[j])); });
   }
 
   function quality() {
     if (state.mode === "square") return rounded(state.v)[3];
-    return Math.round(Math.min(...state.v) * n());       // weakest corner sets the ceiling
+    return Math.min(100, Math.round(Math.min(...state.v) / PER_LINE * 100));   // weakest corner sets the ceiling
   }
 
   function qStatus(q) {
@@ -411,8 +434,7 @@
 
   // ---------- Shape with spring physics ----------
   const C = { x: 160, y: 160 }, R = 135;
-  const VMAX = () => TOTAL - (n() - 1) * MIN;
-  const radius = (v) => R * Math.sqrt(Math.max(0, v) / VMAX());
+  const radius = (v) => R * Math.sqrt(Math.max(0, v) / CAP);
   const pt = (angle, r) => { const a = angle * Math.PI / 180; return [C.x + r * Math.cos(a), C.y + r * Math.sin(a)]; };
   let springs = [];   // { pos, vel }
   let rafId = null, lastT = 0;
@@ -422,7 +444,7 @@
     const axes = $("axes"), dots = $("dots"), labels = $("labels");
     axes.replaceChildren(); dots.replaceChildren(); labels.replaceChildren();
     $("frame").setAttribute("points", m.angles.map(a => pt(a, R).join(",")).join(" "));
-    $("ref").setAttribute("points", m.angles.map(a => pt(a, radius(TOTAL / n())).join(",")).join(" "));
+    $("ref").setAttribute("points", m.angles.map(a => pt(a, radius(PER_LINE)).join(",")).join(" "));
     m.angles.forEach((a, i) => {
       const [x, y] = pt(a, R);
       axes.appendChild(svgEl("line", { x1: C.x, y1: C.y, x2: x, y2: y, class: "axis" }));
@@ -443,7 +465,7 @@
         Object.assign(svgEl("text", { x: C.x, y: C.y + 18, "text-anchor": "middle", class: "q-centre-lab" }), { textContent: "QUALITY" })
       );
     }
-    springs = m.angles.map(() => ({ pos: reduceMotion ? radius(TOTAL / n()) : 0, vel: 0 }));
+    springs = m.angles.map(() => ({ pos: reduceMotion ? radius(PER_LINE) : 0, vel: 0 }));
   }
 
   function drawShape() {
@@ -498,7 +520,7 @@
           <span class="slider-val" id="val${i}"></span>
           <button type="button" class="lock" id="lock${i}" aria-pressed="false" aria-label="Lock ${ATTRS[k].name}"></button>
         </div>
-        <input type="range" id="range${i}" min="0" max="${TOTAL}" step="1" aria-label="${ATTRS[k].name} priority points">`;
+        <input type="range" id="range${i}" min="0" max="${CAP}" step="1" aria-label="${ATTRS[k].name} priority points">`;
       box.appendChild(row);
       const range = row.querySelector("input");
       range.addEventListener("input", () => {
@@ -517,7 +539,7 @@
   // ---------- Commentary ----------
   function commentary(display, q, status) {
     const ks = keys();
-    const even = TOTAL / ks.length;
+    const even = PER_LINE;
     const lines = [];
     let title;
     const preset = PRESETS.find(p => p.id === state.preset);
@@ -529,7 +551,7 @@
     if (preset) {
       title = preset.title;
       lines.push(preset.blurb);
-    } else if (spread <= 6) {
+    } else if (spread <= 10) {
       title = "Everything is equally important";
       lines.push("Every line carries about the same weight.  That sounds fair, although it usually means nobody has decided what gives first.");
     } else {
@@ -541,7 +563,7 @@
         : givers > 1 ? `${lead} leads`
         : `${lead} leads, ${give} gives`;
     }
-    if (!preset && spread > 6) {
+    if (!preset && spread > 10) {
       if (display[maxI] >= even * 1.3) lines.push(HIGH[ks[maxI]]);
       // In square mode the floor warning below covers a starved Quality.
       const qualityCovered = ks[minI] === "quality" && status !== "ok";
@@ -550,7 +572,7 @@
 
     const free = state.locked.filter(l => !l).length;
     if (free === 0) lines.push("Every line is locked, so nothing can move.  Unlock one to start trading.");
-    else if (free === 1) lines.push("Only one line is unlocked, so the locked lines decide its value.  That is the iron triangle at its strictest: fix the others and the last one is set for you.  Unlock a line to trade again.");
+    else if (free === 1 && !preset) lines.push("Only one line is unlocked, so the locked lines decide its value.  That is the iron triangle at its strictest: fix the others and the last one is set for you.  Unlock a line to trade again.");
 
     if (state.mode === "triangle") {
       if (status === "warn") lines.push(`Quality has dropped to ${q}.  One corner is starved, and quality is the first thing to suffer.`);
@@ -604,10 +626,11 @@
 
   function applyPreset(id) {
     const p = PRESETS.find(x => x.id === id);
+    state.preset = id;
+    if (!p[state.mode]) { setMode("square"); return; }   // square-only presets switch shape first
     const cfg = p[state.mode];
     state.v = cfg.v.slice();
     state.locked = keys().map(k => cfg.lock.includes(k));
-    state.preset = id;
     render();
   }
 
@@ -616,23 +639,27 @@
     const oldV = state.v.slice();
     state.mode = mode;
     document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
-    buildShape(); buildSliders();
+    buildShape(); buildSliders(); updatePoolText();
     prevQStatus = "ok";
-    if (state.preset) { applyPreset(state.preset); return; }
-    if (mode === "square") {                  // S, B, T keep their shares of 75; Quality gets 25
-      state.v = [...oldV.map(x => x * 0.75), 25];
-    } else {                                  // drop Quality and rescale the rest to 100
-      const s = oldV[0] + oldV[1] + oldV[2];
-      state.v = oldV.slice(0, 3).map(x => Math.max(MIN, x * TOTAL / s));
-      const fix = TOTAL - state.v.reduce((a, b) => a + b, 0);
-      state.v[state.v.indexOf(Math.max(...state.v))] += fix;
+    const preset = PRESETS.find(p => p.id === state.preset);
+    if (preset && preset[mode]) { applyPreset(preset.id); return; }
+    state.preset = null;
+    if (mode === "square") {                  // S, B, T keep their points; Quality joins at the per-line share
+      state.v = [...oldV, PER_LINE];
+    } else {                                  // drop Quality and fit the rest to the triangle's pool
+      state.v = fit(oldV.slice(0, 3), pool());
     }
     state.locked = keys().map(() => false);
     render();
   }
 
+  function updatePoolText() {
+    document.querySelectorAll("[data-pool]").forEach(el => { el.textContent = pool(); });
+    $("poolLines").textContent = n() === 3 ? "three" : "four";
+  }
+
   function reset() {
-    state.v = keys().map(() => TOTAL / n());
+    state.v = keys().map(() => PER_LINE);
     state.locked = keys().map(() => false);
     state.preset = null;
     render();
@@ -658,7 +685,7 @@
   document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
   $("reset").addEventListener("click", reset);
 
-  buildShape(); buildSliders(); render();
+  buildShape(); buildSliders(); updatePoolText(); render();
 
   // Test hook for automated checks; harmless in production.
   window.__lab = { state, setValue, applyPreset, setMode, reset, quality, rounded };
