@@ -314,7 +314,10 @@
       triangle: { v: [90, 30, 30], lock: ["scope"] },
       square:   { v: [100, 65, 65, 70], lock: ["scope"] } },
     { id: "agile", group: "method", title: "Agile",
-      blurb: "Agile reverses the Waterfall approach.  Each sprint has a set length and a set team, so scope is the first thing to flex, and quality is protected.  Nothing is locked, because every line is open to renegotiation at each review.",
+      blurb: {
+        triangle: "Agile turns the triangle upside down.  Each sprint has a set length and a set team, so scope is the first thing to flex, and quality is protected.  Nothing is locked, because every line is open to renegotiation at each review.",
+        square: "Agile reverses the Waterfall approach.  Each sprint has a set length and a set team, so scope is the first thing to flex, and quality is protected.  Nothing is locked, because every line is open to renegotiation at each review."
+      },
       triangle: { v: [30, 60, 60], lock: [] },
       square:   { v: [50, 80, 80, 90], lock: [] } },
     { id: "advert", group: "scenario", title: "The dream PM job advert",
@@ -552,7 +555,7 @@
 
     if (preset) {
       title = preset.title;
-      lines.push(preset.blurb);
+      lines.push(typeof preset.blurb === "string" ? preset.blurb : preset.blurb[state.mode]);
     } else if (spread <= 10) {
       title = "Everything is equally important";
       lines.push("Every line carries about the same weight.  That sounds fair, although it usually means nobody has decided what gives first.");
@@ -574,7 +577,7 @@
 
     const free = state.locked.filter(l => !l).length;
     if (free === 0) lines.push("Every line is locked, so nothing can move.  Unlock one to start trading.");
-    else if (free === 1 && !preset) lines.push("Only one line is unlocked, so the locked lines decide its value.  That is the trade-off at its strictest: fix the others and the last one is set for you.  Unlock a line to trade again.");
+    else if (free === 1 && !preset) lines.push(`Only one line is unlocked, so the locked lines decide its value.  That is the ${state.mode === "triangle" ? "iron triangle" : "trade-off"} at its strictest: fix the others and the last one is set for you.  Unlock a line to trade again.`);
 
     if (state.mode === "triangle") {
       if (status === "warn") lines.push(`Quality has dropped to ${q}.  One corner is starved, and quality is the first thing to suffer.`);
