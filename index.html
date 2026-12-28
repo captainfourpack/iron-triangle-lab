@@ -15,6 +15,7 @@
   It could become AI-written feedback at a later date.  That needs the API key
   kept off this page, so a small backend or serverless function, plus running costs.
 -->
+<script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
 <style>
   :root {
     --bg: #f6f6fb;
@@ -189,15 +190,26 @@
     border-radius: 999px; padding: 9px 18px; cursor: pointer; min-height: 44px; box-shadow: var(--shadow);
   }
   .chip[aria-pressed="true"], .scenario[aria-pressed="true"] { border-color: var(--scope); outline: 3px solid color-mix(in srgb, var(--scope) 25%, transparent); }
-  .scenarios { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .section-title.first { margin-top: 0; }
+  .scenarios { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
   .scenario {
-    font: inherit; text-align: left; color: var(--text); background: var(--card); border: 2px solid var(--line);
-    border-radius: 14px; padding: 14px; cursor: pointer; box-shadow: var(--shadow);
+    font: inherit; font-weight: 700; color: var(--text); background: var(--card); border: 2px solid var(--line);
+    border-radius: 999px; padding: 9px 18px; min-height: 44px; cursor: pointer; box-shadow: var(--shadow);
     transition: transform .15s ease;
   }
   .scenario:hover { transform: translateY(-2px); }
-  .scenario strong { display: block; margin-bottom: 4px; }
-  .scenario span { color: var(--muted); font-size: .9rem; }
+  @media (max-width: 640px) {   /* one row that scrolls sideways, so the shape stays on the first screen */
+    .scenarios { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 10px; padding: 5px 16px 8px; scroll-padding: 0 16px; scrollbar-width: none; }
+    .scenarios::-webkit-scrollbar { display: none; }
+    .scenario { flex: none; }
+  }
+
+  /* Short version for showing inside another page: add ?embed to the address */
+  .embed .wrap { max-width: none; padding: 16px; }
+  .embed header.top > div:first-child, .embed .section-title, .embed #methods, .embed .about, .embed footer { display: none; }
+  .embed header.top { margin-bottom: 12px; }
+  .embed .slider-row { padding: 8px 0; }
+  .embed input[type=range] { margin-top: 2px; }
 
   details.about { margin-top: 26px; }
   details.about summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; }
@@ -218,14 +230,17 @@
   <header class="top">
     <div>
       <h1><span class="accent">Iron Triangle</span> Trade-off Lab</h1>
-      <p class="tagline">You have <span data-pool>200</span> priority points to spread across <span id="poolLines">four</span> lines, up to 100 each.  Spend more on one line and the others get less.</p>
+      <p class="tagline">You have <span data-pool>150</span> priority points to spread across <span id="poolLines">three</span> lines, up to 100 each.  Spend more on one line and the others get less.</p>
     </div>
     <div class="seg" role="group" aria-label="Shape">
-      <button type="button" data-mode="triangle" aria-pressed="false">Triangle</button>
-      <button type="button" data-mode="square" aria-pressed="true">Square</button>
+      <button type="button" data-mode="triangle" aria-pressed="true">Triangle</button>
+      <button type="button" data-mode="square" aria-pressed="false">Square</button>
       <button type="button" data-mode="hexagon" aria-pressed="false" title="Six competing constraints (PMBOK Guide)">PMBOK</button>
     </div>
   </header>
+
+  <h2 class="section-title first">Scenarios</h2>
+  <div class="scenarios" id="scenarios"></div>
 
   <div class="grid">
     <section class="card shape-card" id="shapeCard" aria-label="Trade-off shape">
@@ -268,9 +283,6 @@
 
   <h2 class="section-title">Methods</h2>
   <div class="chips" id="methods"></div>
-
-  <h2 class="section-title">Scenarios</h2>
-  <div class="scenarios" id="scenarios"></div>
 
   <details class="about">
     <summary>How to read it, and where the triangle comes from</summary>
@@ -387,7 +399,7 @@
     resources:"People are the flexible lever.  Expect overtime, borrowed staff, and burnout if this runs for long."
   };
 
-  const state = { mode: "square", v: [75, 75, 75, 75], locked: [false, false, false, false], preset: null, risk: 0 };
+  const state = { mode: "triangle", v: [50, 50, 50], locked: [false, false, false], preset: null, risk: 0 };
   let prevQStatus = "ok";
 
   const $ = (id) => document.getElementById(id);
@@ -729,7 +741,7 @@
       $("methods").appendChild(b);
     } else {
       b.className = "scenario";
-      b.innerHTML = `<strong>${p.title}</strong><span>${p.short}</span>`;
+      b.textContent = p.title; b.title = p.short;
       $("scenarios").appendChild(b);
     }
     b.addEventListener("click", () => applyPreset(p.id));
@@ -739,6 +751,12 @@
   $("reset").addEventListener("click", reset);
 
   buildShape(); buildSliders(); updatePoolText(); render();
+
+  // Embedded version: tell the page around it how tall this is, so the frame needs no scrollbar.
+  if (document.documentElement.classList.contains("embed") && window.parent !== window) {
+    const wrap = document.querySelector(".wrap");
+    new ResizeObserver(() => window.parent.postMessage({ ironTriangleHeight: wrap.offsetHeight }, "*")).observe(wrap);
+  }
 
   // Test hook for automated checks; harmless in production.
   window.__lab = { state, setValue, applyPreset, setMode, reset, quality, rounded };
